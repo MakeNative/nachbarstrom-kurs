@@ -39,11 +39,12 @@ export function checkCompletion(
 }
 
 export function completionAmounts(
+  booking: { start: string },
   input: CompletionInput,
   prices: { pricePerKwhCents: number; idleFeePerMinuteCents: number },
 ): Completion {
   const chargingPriceCents = kwhTimesCents(input.chargedKwh, prices.pricePerKwhCents);
-  const idleMinutes = billedIdleMinutes(input.chargingEndedAt, input.unpluggedAt);
+  const idleMinutes = billedIdleMinutes(booking.start, input.unpluggedAt);
   const idleFeeCents = idleMinutes * prices.idleFeePerMinuteCents;
   const totalCents = chargingPriceCents + idleFeeCents;
   const platformFeeCents = percentOf(totalCents, PLATFORM_FEE_PERCENT);
