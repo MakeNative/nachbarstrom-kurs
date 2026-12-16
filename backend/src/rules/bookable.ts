@@ -21,12 +21,10 @@ export function windowsOn(date: string, availability: AvailabilityWindow[]): Tim
 export function checkBookable(
   range: TimeRange,
   availability: AvailabilityWindow[],
-  bookings: (TimeRange & { status: BookingStatus })[],
   blocks: TimeRange[],
-): "outside_availability" | "blocked" | "overlap" | null {
+): "outside_availability" | "blocked" | null {
   const windows = windowsOn(localDate(range.start), availability);
   if (!windows.some((window) => contains(window, range))) return "outside_availability";
   if (blocks.some((block) => overlaps(block, range))) return "blocked";
-  if (bookings.some((booking) => isActive(booking.status) && overlaps(booking, range))) return "overlap";
   return null;
 }
