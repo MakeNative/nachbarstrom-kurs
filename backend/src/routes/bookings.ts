@@ -7,7 +7,6 @@ import {
   blocksOfWallbox,
   bookingById,
   bookingsOfDriver,
-  bookingsOfWallbox,
   cancelBooking,
   completeBooking,
   insertBooking,
@@ -58,7 +57,6 @@ export function bookingRoutes({ db, clock, payment }: Deps): Hono {
     const conflict = checkBookable(
       range,
       availabilityOf(db, wallbox.id),
-      bookingsOfWallbox(db, wallbox.id),
       blocksOfWallbox(db, wallbox.id),
     );
     if (conflict) return fail(c, conflict);
