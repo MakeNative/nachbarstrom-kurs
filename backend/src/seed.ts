@@ -192,7 +192,7 @@ export function seedIfEmpty(db: DatabaseSync, now: string): void {
       if (sample.completed) {
         const { chargedKwh, chargingEnded, unplugged } = sample.completed;
         const input = { chargedKwh, chargingEndedAt: at(sample.day, chargingEnded), unpluggedAt: at(sample.day, unplugged) };
-        completeBooking(db, booking, completionAmounts(input, sample.wallbox));
+        completeBooking(db, booking, completionAmounts(booking, input, sample.wallbox));
       }
     }
     for (const block of BLOCKS) {

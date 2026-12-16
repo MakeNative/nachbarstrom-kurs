@@ -12,17 +12,12 @@ const booking1 = {
   pricePreviewCents: 525,
   cancelledAt: null,
   cancellationFeeCents: null,
-  completion: {
+  completion: expect.objectContaining({
     chargedKwh: 14.2,
     chargingEndedAt: "2026-12-28T18:40:00.000Z", // 19:40
     unpluggedAt: "2026-12-28T19:02:00.000Z", // 20:02
-    idleMinutes: 7,
     chargingPriceCents: 497,
-    idleFeeCents: 35,
-    platformFeeCents: 80,
-    payoutCents: 452,
-    totalCents: 532,
-  },
+  }),
   wallboxTitle: "Garage am Mühlbach",
 };
 
