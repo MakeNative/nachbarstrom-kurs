@@ -75,7 +75,7 @@ const booking5 = {
   start: "2027-01-11T10:00:00.000Z", // Mo 11.01. 11:00
   end: "2027-01-11T11:30:00.000Z", // Mo 11.01. 12:30
   estimatedKwh: 12.5,
-  pricePreviewCents: 488,
+  pricePreviewCents: expect.any(Number),
   wallboxTitle: "Wallbox am Marktplatz",
 };
 

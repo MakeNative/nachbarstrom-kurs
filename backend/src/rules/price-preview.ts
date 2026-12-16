@@ -1,4 +1,4 @@
-import { hasAtMostThreeDecimals, kwhTimesCents } from "./money.js";
+import { hasAtMostThreeDecimals } from "./money.js";
 
 export const MAX_KWH = 200;
 
@@ -7,5 +7,6 @@ export function isValidEstimatedKwh(kwh: number): boolean {
 }
 
 export function pricePreviewCents(estimatedKwh: number, pricePerKwhCents: number): number {
-  return kwhTimesCents(estimatedKwh, pricePerKwhCents);
+  const wattHours = Math.round(estimatedKwh * 1000);
+  return Math.floor((wattHours * pricePerKwhCents) / 1000);
 }

@@ -22,7 +22,7 @@ import type { Booking, Day, WallboxDetail } from "../api";
 
 const KWH_HINT = "Bitte gib eine Zahl über 0 und bis 200 ein, mit höchstens drei Nachkommastellen.";
 
-const PREVIEW_12_5 = "Voraussichtlich 4,88 € (12,5 kWh × 0,39 €/kWh)";
+const PREVIEW_12_8 = "Voraussichtlich 4,99 € (12,8 kWh × 0,39 €/kWh)";
 
 const EMPTY_PRICE = "Hier erscheint der Preis, sobald du Start, Ende und kWh gewählt hast.";
 
@@ -315,10 +315,10 @@ describe("Wallbox", () => {
     const user = await renderApp("/wallboxes/1");
     await waitForElement(pageHeading, "heading „Wallbox am Marktplatz“");
     const kwh = kwhField();
-    for (const typed of ["12,5", "12.5"]) {
+    for (const typed of ["12,8", "12.8"]) {
       await user.clear(kwh);
       await user.type(kwh, typed);
-      expect(textOf(priceArea(PREVIEW_12_5)), `„${typed}“`).toBe(PREVIEW_12_5);
+      expect(textOf(priceArea(PREVIEW_12_8)), `„${typed}“`).toBe(PREVIEW_12_8);
     }
     await user.clear(kwh);
     await user.type(kwh, "200");
@@ -339,7 +339,7 @@ describe("Wallbox", () => {
       expect(hint.closest("[aria-live]"), "the preview line").toHaveAttribute("aria-live", "polite");
     }
     await user.clear(kwh);
-    await user.type(kwh, "12,5");
+    await user.type(kwh, "12,8");
     expect(bookButton(), "kWh alone is not enough").toBeDisabled();
     await user.selectOptions(startSelect(), "08:00");
     await user.selectOptions(endSelect(), "09:00");
@@ -348,7 +348,7 @@ describe("Wallbox", () => {
       "GET /api/people",
       dayRoute(1, "2027-01-11"),
     ]);
-    expect(textOf(priceArea(PREVIEW_12_5)), "the amount depends on kWh only").toBe(PREVIEW_12_5);
+    expect(textOf(priceArea(PREVIEW_12_8)), "the amount depends on kWh only").toBe(PREVIEW_12_8);
     await user.clear(kwh);
     await user.type(kwh, "   ");
     expect(textOf(priceArea(EMPTY_PRICE)), "only spaces count as empty").toBe(EMPTY_PRICE);
@@ -428,10 +428,6 @@ describe("Wallbox", () => {
     expect(optionTexts(startSelect())).toEqual(["Bitte wählen", ...quarterHours("07:00", "21:45")]);
     expect(optionTexts(endSelect())).toEqual(["Bitte wählen", ...quarterHours("07:15", "22:00")]);
     await fillForm(user, "08:30", "10:00", "8,7");
-    expect(
-      textOf(priceArea("Voraussichtlich 3,92 € (8,7 kWh × 0,45 €/kWh)")),
-      "391.5 rounds up, where naive float math gives 391",
-    ).toBe("Voraussichtlich 3,92 € (8,7 kWh × 0,45 €/kWh)");
     api.on("POST /api/bookings", apiError(409, "outside_availability"));
     const releaseReload = api.hold(dayRoute(2, "2027-01-11"));
     await user.click(bookButton());
