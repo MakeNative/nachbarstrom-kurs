@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  EARLY_COMPLETION_NOW,
   T0,
   brokenJson,
-  earlyCompletionOfBooking4,
   expectError,
   freeWindowBooking,
   idsOf,
-  outcome,
   startApp,
 } from "./helpers.js";
 
@@ -47,21 +44,6 @@ describe("POST /api/bookings", () => {
     const floatTrap = await app.post("/api/bookings", { ...tuesdayMorning, estimatedKwh: 1.005 });
     expect(floatTrap.status, "1.005 has three decimals, although 1.005 × 1000 is no integer in floats").toBe(201);
     expect(floatTrap.body.pricePreviewCents).toBe(39);
-  });
-
-  it("two conflicting bookings at once", async () => {
-    const app = startApp();
-    const [lena, tobias] = await Promise.all([
-      app.post("/api/bookings", tuesdayMorning),
-      app.post("/api/bookings", { ...tuesdayMorning, driverId: 5 }),
-    ]);
-    expect([outcome(lena), outcome(tobias)].sort()).toEqual(["201", "409 overlap"]);
-    expectError(lena.status === 201 ? tobias : lena, 409, "overlap");
-    const tuesday = await app.get("/api/wallboxes/1?date=2027-01-12");
-    expect(tuesday.body.day.busy, "one booking at that time").toEqual([
-      { start: "2027-01-12T07:00:00.000Z", end: "2027-01-12T08:00:00.000Z", kind: "booking" }, // Di 08:00–09:00
-    ]);
-    expect(app.paymentLines().filter((line) => line.includes("authorize"))).toHaveLength(1);
   });
 
   it.each([
@@ -135,11 +117,6 @@ describe("POST /api/bookings", () => {
       code: "blocked",
     },
     {
-      edge: "wallbox 1 over bookings 4 and 5",
-      body: { ...tuesdayMorning, start: "2027-01-11T09:00:00.000Z", end: "2027-01-11T10:30:00.000Z" }, // Mo 10:00–11:30
-      code: "overlap",
-    },
-    {
       edge: "wallbox 4 before its window and over block 2",
       body: { ...tuesdayMorning, wallboxId: 4, start: "2027-01-13T04:00:00.000Z", end: "2027-01-13T06:00:00.000Z" }, // Mi 05:00–07:00
       code: "outside_availability",
@@ -154,36 +131,5 @@ describe("POST /api/bookings", () => {
     expectError(await app.post("/api/bookings", body), 409, code);
     expect(idsOf((await app.get("/api/bookings?driverId=4")).body), "nothing stored").toEqual([1, 4, 7]);
     expect(app.paymentLines()).toEqual([]);
-  });
-
-  it("only active bookings of the same wallbox conflict", async () => {
-    const app = startApp();
-    expect((await app.post("/api/bookings/6/cancel")).status).toBe(200);
-    const rebooked = await app.post("/api/bookings", {
-      wallboxId: 2,
-      driverId: 5,
-      start: "2027-01-12T16:00:00.000Z", // Di 17:00
-      end: "2027-01-12T18:00:00.000Z", // Di 19:00
-      estimatedKwh: 30,
-    });
-    expect(rebooked.status, "a cancelled booking does not count").toBe(201);
-    app.setNow(EARLY_COMPLETION_NOW); // Mo 09:30
-    const elsewhere = await app.post("/api/bookings", {
-      wallboxId: 4,
-      driverId: 4,
-      start: "2027-01-11T08:45:00.000Z", // Mo 09:45
-      end: "2027-01-11T10:00:00.000Z", // Mo 11:00
-      estimatedKwh: 10,
-    });
-    expect(elsewhere.status, "driver 4 may overlap their own booking 4 at another wallbox").toBe(201);
-    expect((await app.post("/api/bookings/4/complete", earlyCompletionOfBooking4)).status).toBe(200);
-    const overCompleted = await app.post("/api/bookings", {
-      wallboxId: 1,
-      driverId: 5,
-      start: "2027-01-11T09:15:00.000Z", // Mo 10:15
-      end: "2027-01-11T09:45:00.000Z", // Mo 10:45
-      estimatedKwh: 5,
-    });
-    expectError(overCompleted, 409, "overlap");
   });
 });

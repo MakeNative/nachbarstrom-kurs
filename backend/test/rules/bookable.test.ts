@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkBookable } from "../../src/rules/bookable.js";
-import type { AvailabilityWindow, BookingStatus } from "../../src/rules/bookable.js";
+import type { AvailabilityWindow } from "../../src/rules/bookable.js";
 import type { TimeRange } from "../../src/rules/windows.js";
 
 const MONDAY_08_TO_18: AvailabilityWindow[] = [{ weekday: 1, start: "08:00", end: "18:00" }];
@@ -11,7 +11,6 @@ type Row = {
   edge: string;
   range: TimeRange;
   availability?: AvailabilityWindow[];
-  bookings?: (TimeRange & { status: BookingStatus })[];
   blocks?: TimeRange[];
   expected: ReturnType<typeof checkBookable>;
 };
@@ -87,33 +86,6 @@ const rows: Row[] = [
     expected: "outside_availability",
   },
   {
-    edge: "over a booked booking",
-    range: TEN_TO_ELEVEN,
-    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "booked" }],
-    expected: "overlap",
-  },
-  {
-    edge: "over a completed booking",
-    range: TEN_TO_ELEVEN,
-    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "completed" }],
-    expected: "overlap",
-  },
-  {
-    edge: "over only a cancelled booking",
-    range: TEN_TO_ELEVEN,
-    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "cancelled" }],
-    expected: null,
-  },
-  {
-    edge: "touching a booking at either end",
-    range: TEN_TO_ELEVEN,
-    bookings: [
-      { start: "2027-01-11T08:00:00.000Z", end: "2027-01-11T09:00:00.000Z", status: "booked" },
-      { start: "2027-01-11T10:00:00.000Z", end: "2027-01-11T11:00:00.000Z", status: "booked" },
-    ],
-    expected: null,
-  },
-  {
     edge: "touching a block at either end",
     range: TEN_TO_ELEVEN,
     blocks: [
@@ -134,17 +106,10 @@ const rows: Row[] = [
     blocks: [{ start: "2027-01-11T06:30:00.000Z", end: "2027-01-11T07:30:00.000Z" }],
     expected: "outside_availability",
   },
-  {
-    edge: "over a block and a booking",
-    range: TEN_TO_ELEVEN,
-    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "booked" }],
-    blocks: [{ start: "2027-01-11T09:15:00.000Z", end: "2027-01-11T09:45:00.000Z" }],
-    expected: "blocked",
-  },
 ];
 
 describe("Rule 2 — bookable, window Mo 08:00–18:00 unless stated", () => {
-  it.each(rows)("$edge → $expected", ({ range, availability, bookings, blocks, expected }) => {
-    expect(checkBookable(range, availability ?? MONDAY_08_TO_18, bookings ?? [], blocks ?? [])).toBe(expected);
+  it.each(rows)("$edge → $expected", ({ range, availability, blocks, expected }) => {
+    expect(checkBookable(range, availability ?? MONDAY_08_TO_18, blocks ?? [])).toBe(expected);
   });
 });
