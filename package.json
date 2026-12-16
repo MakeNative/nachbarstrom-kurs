@@ -1,0 +1,23 @@
+{
+  "name": "nachbarstrom",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "tools/ticketkiste"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c blue,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "lektion": "node scripts/lektion.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

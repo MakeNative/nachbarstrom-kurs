@@ -1,0 +1,7 @@
+# Auszug aus dem Backend-Log, herausgesucht zur Meldung von Sophie Wagner (driverId 6), Ticket NS-3
+2026-12-02T18:14:03.512Z POST /api/bookings wallboxId=1 driverId=6 start=2026-12-07T08:00:00.000Z end=2026-12-07T10:00:00.000Z estimatedKwh=12.5 pricePerKwhCents=39
+2026-12-02T18:14:03.517Z [payment] authorize booking 1187: 487 ct (simulated)
+2026-12-02T18:14:03.519Z 201 POST /api/bookings booking=1187 pricePreviewCents=487
+2026-12-07T10:21:46.088Z POST /api/bookings/1187/complete chargedKwh=12.5 chargingEndedAt=2026-12-07T09:58:00.000Z unpluggedAt=2026-12-07T10:06:00.000Z
+2026-12-07T10:21:46.094Z [payment] charge booking 1187: 488 ct, payout to host 1: 415 ct, platform fee 73 ct (simulated)
+2026-12-07T10:21:46.096Z 200 POST /api/bookings/1187/complete booking=1187 totalCents=488

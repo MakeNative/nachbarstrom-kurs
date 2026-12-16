@@ -1,0 +1,28 @@
+diff --git a/frontend/src/pages/NearbyPage.test.tsx b/frontend/src/pages/NearbyPage.test.tsx
+index 8605042..8cf88a1 100644
+--- a/frontend/src/pages/NearbyPage.test.tsx
++++ b/frontend/src/pages/NearbyPage.test.tsx
+@@ -86,8 +86,9 @@ describe("Wallboxen in der Nähe", () => {
+     for (const fact of ["0,3 km entfernt", "11 kW", "0,39 €/kWh", "Standgebühr 0,05 €/min"]) {
+       expect(within(first).getByText(fact), fact).toBeInTheDocument();
+     }
+-    for (const { address } of nearbyWallboxes) {
+-      expect(textOf(mainElement()), "no address in the list (sample ticket NS-1)").not.toContain(address);
++    for (const [index, entry] of entries.entries()) {
++      const { address } = nearbyWallboxes[index];
++      expect(within(entry).getByText(address), `address of entry ${index + 1}`).toBeInTheDocument();
+     }
+     expect(screen.getByRole("link", { name: "In der Nähe" })).toHaveAttribute("aria-current", "page");
+     expect(hero(), "the heading stands in the hero photo").toContainElement(heading);
+diff --git a/frontend/src/pages/NearbyPage.tsx b/frontend/src/pages/NearbyPage.tsx
+index ccfcc5e..b647458 100644
+--- a/frontend/src/pages/NearbyPage.tsx
++++ b/frontend/src/pages/NearbyPage.tsx
+@@ -98,6 +98,7 @@ function WallboxCard({ wallbox, index }: { wallbox: WallboxListItem; index: numb
+             {wallbox.title}
+           </Link>
+         </p>
++        <p className="muted">{wallbox.address}</p>
+         <p className="quote">{wallbox.description}</p>
+         <div className="card-facts">
+           <p className="facts">
