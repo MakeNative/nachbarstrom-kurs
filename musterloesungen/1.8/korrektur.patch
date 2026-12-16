@@ -1,0 +1,138 @@
+diff --git a/frontend/src/pages/NearbyPage.test.tsx b/frontend/src/pages/NearbyPage.test.tsx
+index 8605042..f57afb8 100644
+--- a/frontend/src/pages/NearbyPage.test.tsx
++++ b/frontend/src/pages/NearbyPage.test.tsx
+@@ -26,11 +26,11 @@ const PHOTOS_BY_ID = [
+ ];
+ 
+ const SEED_CARDS = [
+-  { price: "0,39 €/kWh", distance: "0,3 km entfernt", initials: "AB", power: "11 kW", idleFee: "Standgebühr 0,05 €/min", times: "Mo–Fr 08:00–18:00, Sa 10:00–14:00" },
+-  { price: "0,45 €/kWh", distance: "2,1 km entfernt", initials: "AB", power: "22 kW", idleFee: "Standgebühr 0,10 €/min", times: "Täglich 07:00–09:00 und 17:00–22:00" },
+-  { price: "0,35 €/kWh", distance: "3,8 km entfernt", initials: "JW", power: "11 kW", idleFee: "Standgebühr 0,05 €/min", times: "Mo–Fr 18:00–23:00, Sa und So 08:00–20:00" },
+-  { price: "0,42 €/kWh", distance: "6,4 km entfernt", initials: "JW", power: "22 kW", idleFee: "Standgebühr 0,08 €/min", times: "Mo–Sa 06:00–20:00" },
+-  { price: "0,32 €/kWh", distance: "8,9 km entfernt", initials: "PS", power: "11 kW", idleFee: "Standgebühr 0,03 €/min", times: "Di und Do 09:00–17:00" },
++  { price: "0,39 €", distance: "0,3 km entfernt", initials: "AB", power: "11 kW", idleFee: "Standgebühr 0,05 €/min", times: "Mo–Fr 08:00–18:00, Sa 10:00–14:00" },
++  { price: "0,45 €", distance: "2,1 km entfernt", initials: "AB", power: "22 kW", idleFee: "Standgebühr 0,10 €/min", times: "Täglich 07:00–09:00 und 17:00–22:00" },
++  { price: "0,35 €", distance: "3,8 km entfernt", initials: "JW", power: "11 kW", idleFee: "Standgebühr 0,05 €/min", times: "Mo–Fr 18:00–23:00, Sa und So 08:00–20:00" },
++  { price: "0,42 €", distance: "6,4 km entfernt", initials: "JW", power: "22 kW", idleFee: "Standgebühr 0,08 €/min", times: "Mo–Sa 06:00–20:00" },
++  { price: "0,32 €", distance: "8,9 km entfernt", initials: "PS", power: "11 kW", idleFee: "Standgebühr 0,03 €/min", times: "Di und Do 09:00–17:00" },
+ ];
+ 
+ async function waitForEntries(count: number): Promise<HTMLElement[]> {
+@@ -83,7 +83,7 @@ describe("Wallboxen in der Nähe", () => {
+     expect(titlesOf(entries)).toEqual(nearbyWallboxes.slice(0, 5).map((wallbox) => wallbox.title));
+     const first = entries[0];
+     expect(within(first).getByRole("link", { name: "Wallbox am Marktplatz" })).toHaveAttribute("href", "/wallboxes/1");
+-    for (const fact of ["0,3 km entfernt", "11 kW", "0,39 €/kWh", "Standgebühr 0,05 €/min"]) {
++    for (const fact of ["0,3 km entfernt", "11 kW", "0,39 €", "Standgebühr 0,05 €/min"]) {
+       expect(within(first).getByText(fact), fact).toBeInTheDocument();
+     }
+     for (const { address } of nearbyWallboxes) {
+@@ -98,7 +98,11 @@ describe("Wallboxen in der Nähe", () => {
+       const wallbox = nearbyWallboxes[index];
+       const what = `entry ${wallbox.id}`;
+       expect(photoOf(entry), `${what}`).toBe(PHOTOS_BY_ID[index]);
+-      expect(within(entry).getByText(card.price), `${what}: price badge`).toBeInTheDocument();
++      const price = within(entry).getByText(card.price);
++      const title = titleLinkOf(entry);
++      expect(title.parentElement?.parentElement, `${what}: price next to the title (ticket NS-3)`).toContainElement(price);
++      expect(follows(title, price), `${what}: price after the title (ticket NS-3)`).toBe(true);
++      expect(textOf(price.parentElement as HTMLElement), `${what}: price with its unit (ticket NS-3)`).toBe(`${card.price} je kWh`);
+       expect(within(entry).getByText(card.distance), `${what}: distance`).toBeInTheDocument();
+       expectHiddenText(entry, card.initials);
+       expect(within(entry).getByText(`Angeboten von ${wallbox.hostName}`), `${what}`).toBeInTheDocument();
+@@ -110,6 +114,7 @@ describe("Wallboxen in der Nähe", () => {
+       const idleFee = within(entry).getByText(card.idleFee);
+       expect(power.parentElement, `${what}: one facts line`).toContainElement(plug);
+       expect(power.parentElement, `${what}: one facts line`).toContainElement(idleFee);
++      expect(textOf(power.parentElement as HTMLElement), `${what}: no price in the facts line (ticket NS-3)`).not.toContain("kWh");
+       expect(follows(power, plug), `${what}: plug after power`).toBe(true);
+       expect(follows(plug, idleFee), `${what}: idle fee after plug`).toBe(true);
+       expect(within(entry).getByText(card.times), `${what}`).toBeInTheDocument();
+diff --git a/frontend/src/pages/NearbyPage.tsx b/frontend/src/pages/NearbyPage.tsx
+index cc8fc3b..b161842 100644
+--- a/frontend/src/pages/NearbyPage.tsx
++++ b/frontend/src/pages/NearbyPage.tsx
+@@ -6,7 +6,7 @@ import { ArrowIcon, ClockIcon, PinIcon } from "../components/Icons";
+ import { Initials } from "../components/Initials";
+ import { Notice } from "../components/Notice";
+ import { WallboxPhoto } from "../components/WallboxPhoto";
+-import { availabilityLine, kilometers, kilowatts, perKwh, perMinute, plugName } from "../format";
++import { availabilityLine, kilometers, kilowatts, money, perMinute, plugName } from "../format";
+ import { LOADING, LOAD_ERROR } from "../texts";
+ import { type Loaded, useLoad } from "../use-load";
+ 
+@@ -92,16 +92,21 @@ function WallboxCard({ wallbox, index }: { wallbox: WallboxListItem; index: numb
+           <Initials name={wallbox.hostName} size={isNearest ? 40 : 32} tone="soft" />
+           <span>Angeboten von {wallbox.hostName}</span>
+         </p>
+-        <p className="card-title">
+-          <Link to={`/wallboxes/${wallbox.id}`} className="card-link">
+-            {wallbox.title}
+-          </Link>
+-        </p>
++        <div className="title-row">
++          <p className="card-title">
++            <Link to={`/wallboxes/${wallbox.id}`} className="card-link">
++              {wallbox.title}
++            </Link>
++          </p>
++          <p className="card-price">
++            <strong>{money(wallbox.pricePerKwhCents)}</strong>{" "}
++            <span>je kWh</span>
++          </p>
++        </div>
+         <p className="quote">{wallbox.description}</p>
+         <div className="card-facts">
+           <p className="facts">
+             <span>{kilowatts(wallbox.powerKw)}</span>
+-            <span>{perKwh(wallbox.pricePerKwhCents)}</span>
+             <span>{plugName(wallbox.plug)}</span>
+             <span>Standgebühr {perMinute(wallbox.idleFeePerMinuteCents)}</span>
+           </p>
+diff --git a/frontend/src/styles.css b/frontend/src/styles.css
+index 0e4aa16..3a55094 100644
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -1089,6 +1089,41 @@ button.neutral:disabled {
+   overflow-wrap: break-word;
+ }
+ 
++.title-row {
++  display: flex;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 16px;
++}
++
++.card-price {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-end;
++  flex: none;
++}
++
++.card-price strong {
++  font: 700 30px/1 var(--serif);
++  color: var(--ink);
++  letter-spacing: -0.01em;
++  white-space: nowrap;
++}
++
++@media (prefers-color-scheme: dark) {
++  .card-price strong {
++    color: var(--yellow);
++  }
++}
++
++.card-price span {
++  font-size: 12px;
++  color: var(--muted);
++  margin-top: 4px;
++  text-transform: uppercase;
++  letter-spacing: 0.06em;
++}
++
+ .card-link {
+   text-decoration: none;
+ }

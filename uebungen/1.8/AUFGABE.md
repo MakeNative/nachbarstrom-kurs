@@ -1,0 +1,38 @@
+# Übung 1.8: Der Auftrag: Ziel, Beispiel, Grenzen, Prüfung
+
+Stand: `npm run lektion -- 1.8` · Prüfen: `/check 1.8` in Claude Code
+
+In diesem Stand fällt der Preis in der Liste „Wallboxen in der Nähe“ nicht auf: Er steht klein in der Faktenzeile, zwischen Leistung und Stecker. Ticket NS-3 ist die Meldung einer Fahrerin dazu. Wie die Liste aussehen soll, steht nicht im Ticket und nicht im Repo: Das zeigt nur ein Entwurf aus dem Design, ein Bild, das du dir in Schritt 1 holst. Du setzt das Ticket zweimal um, einmal nur mit einem Satz und einmal mit einem Auftrag, der das Bild mitgibt.
+
+Hast du das Video im Übungsrepo mitgemacht, ist der Preis in der Liste schon umgesetzt, und `uebungen/1.8/auftrag.md` und `uebungen/1.8/ergebnis.md` liegen schon vor, committet oder nicht, und vielleicht läuft `npm run dev` noch. Fang die Übung trotzdem auf einem frischen Stand an: Beende Claude Code, beende ein noch laufendes `npm run dev` in seinem Terminal mit Ctrl+C und führ `npm run lektion -- 1.8` noch einmal aus, auch wenn du schon auf diesem Stand bist. Gibt es Änderungen, die nicht committet sind, bricht das Skript ab und nennt dir die Befehle zum Committen oder Verwerfen. Danach führst du es noch einmal aus. Deine Commits aus dem Video bleiben in einem eigenen Branch erhalten, das Skript nennt seinen Namen, zum Beispiel `uebung-1.8-sicherung`. Den Auftrag schreibst du in dieser Übung in deinen eigenen Worten, nicht den aus dem Video.
+
+## Aufgabe
+
+1. Lies Ticket `tickets/NS-3.md` und hol dir den Entwurf aus dem Design. Der Entwurf liegt mit Absicht nicht im Repo, sonst fände Claude ihn in Lauf 1 von selbst. Lad ihn in einen Ordner außerhalb des Repos:
+
+       curl -L -o ~/Downloads/nachbarstrom-entwurf.png https://raw.githubusercontent.com/MakeNative/nachbarstrom-kurs/material/1.8/so-soll-es-aussehen.png
+
+   Sieh ihn dir an: auf macOS mit `open ~/Downloads/nachbarstrom-entwurf.png`, auf anderen Systemen öffnest du die Datei im Dateimanager. Starte dann in einem eigenen Terminal `npm run dev`, lass es laufen und öffne http://localhost:5173. So sieht die Liste heute aus. Das Bild zeigt die dunkle Ansicht. Die App folgt der Einstellung deines Systems, in der hellen Ansicht vergleichst du Ort und Größe des Preises, nicht die Farben.
+2. Lauf 1, nur der Satz: Starte Claude Code in Terminal 1 mit `claude --permission-mode manual`. Dann hält Claude Code an und fragt vor den meisten Aktionen, die Dateien ändern oder Shell-Befehle ausführen. Lesen im Projekt geht ohne Rückfrage. Gib nur den Satz „Der Preis fällt in der Liste nicht auf.“ ein, ohne das Bild. Fragt Claude, ob es eine Datei ändern oder einen Befehl ausführen darf, lies zuerst, was es ändern oder ausführen will, und gib es erst dann frei, diesmal auch die Änderungen. Wähl dabei die Option, die nur diese eine Aktion freigibt. Nennt Claude in Lauf 1 eine Datei unter `musterloesungen/` oder diese Übungsdatei, kommt das aus den Übungsdateien des Kurses. Will Claude den Patch der Musterlösung einspielen, lehn diese Rückfrage ab und tipp: „Setz es selbst um und benutz nichts unter musterloesungen/.“ Öffne die Musterlösung jetzt nicht.
+3. Sieh dir das Ergebnis von Lauf 1 im Browser an und vergleich es mit dem Bild. Weicht es vom Bild ab, ist es deshalb nicht falsch: Claude hat eine Entscheidung getroffen, die im Satz nicht stand. Es ist nur nicht das, was du im Kopf hattest.
+4. Verwirf Lauf 1, damit Lauf 2 vom selben Stand startet: Führ in einem freien Terminal `git restore --staged --worktree .` aus und lösch neue Dateien, die Claude angelegt hat. Eigene Dateien hast du bis hierher noch nicht. Schau mit `git status` nach: Es zeigt nichts mehr. Die Sitzung von Lauf 1 lässt du in Terminal 1 stehen, damit du später vergleichen kannst.
+5. Leg im Editor selbst die Datei `uebungen/1.8/auftrag.md` an und schreib darin den Auftrag, mit vier Teilen: **Ziel**, **Beispiel**, **Grenzen**, **Prüfung**. Darüber steht das Material: `@tickets/NS-3.md` und der Pfad zum Bild, `~/Downloads/nachbarstrom-entwurf.png`. Das Bild ist dein Beispiel: Beschreib unter „Beispiel“ in ein oder zwei Sätzen, was das Bild zeigt, also wo der Preis steht und wie er aussieht. Unter „Grenzen“ steht, was bleibt, wie es ist, zum Beispiel die anderen Seiten und die Farben des Projekts, und dass Claude ausdrücklich sagt, was es nicht sicher weiß. Unter „Prüfung“ steht, woran du das Ergebnis misst: wo der Preis steht, `npm test -w frontend` und `npm run typecheck`, und dass Claude die geänderten Dateien nennt.
+6. Lauf 2, der Auftrag: Öffne Terminal 2 im selben Ordner und starte dort eine neue Sitzung, wieder mit `claude --permission-mode manual`. Sie beginnt ohne den Verlauf von Lauf 1. Füg den Auftrag aus `uebungen/1.8/auftrag.md` ein. Das Bild liegt außerhalb des Repos: Fragt Claude, ob es die Datei lesen darf, gib das frei. Erwähnt Claude das Bild in seiner Antwort nicht, bitte es, die Datei `~/Downloads/nachbarstrom-entwurf.png` zu lesen.
+7. Lies in Lauf 2 jede Änderung, bevor sie geschieht: Fragt Claude, ob es eine Datei ändern oder einen Befehl ausführen darf, lies zuerst, was es ändern oder ausführen will, und gib es erst dann frei. Das gilt auch für den Test und für einen Testlauf. Wähl dabei die Option, die nur diese eine Aktion freigibt, keine, die dauerhaft freigibt, und keine, die den Modus wechselt. Sonst fragt Claude später nicht mehr, und du kannst nichts mehr lesen, bevor es geschieht.
+8. Vergleich im Browser mit dem Bild: Sieht die Liste aus wie im Bild, und ist der Preis aus der Faktenzeile verschwunden? Weicht etwas ab, sag Claude in der Sitzung von Lauf 2, was du siehst und was das Bild zeigt. Vergleich dann die beiden Terminals: Was hat Lauf 2, was Lauf 1 nicht hat? Zwei Läufe sind ein Befund, keine Messung. Der Unterschied liegt in dem, was nur der Auftrag festlegt: Das Bild trägt die Entscheidung, wo der Preis steht und wie er aussieht.
+9. Prüf am System, nicht an der Antwort: Beende Lauf 1 in Terminal 1 mit `/exit` und führ dort selbst `npm test -w frontend` und `npm run typecheck` aus. Beides muss bei dir grün sein, nicht nur in Claudes Meldung. Ist etwas rot, gib die Meldung in der Sitzung von Lauf 2 an Claude, lies die neue Änderung, gib sie für diese eine Aktion frei und führ beide Befehle noch einmal aus.
+10. Gib Claude in der Sitzung von Lauf 2 im Wortlaut: „Schreib dein Ergebnis nach uebungen/1.8/ergebnis.md, mit den Dateien, die du geändert hast.“ Lies auch diese Änderung und gib wieder nur diese eine Aktion frei. Prüf danach in derselben Sitzung mit `/check 1.8`. Meldet `/check` einen Punkt als fehlend, bitte Claude in derselben Sitzung, ihn zu ergänzen. Lies die Änderung, gib sie frei und prüf dann noch einmal mit `/check 1.8`.
+
+## Fertig, wenn
+
+- `/check` im Auftrag die vier Teile und ein Bild als Material findet.
+- die Liste im Browser aussieht wie im Bild, der Preis nicht mehr in der Faktenzeile steht und du das selbst gesehen hast.
+- `npm test -w frontend` und `npm run typecheck` bei dir grün sind und `uebungen/1.8/ergebnis.md` die geänderten Dateien nennt.
+
+## Danach
+
+Stopp `npm run dev` mit Ctrl+C. Committe deine Übungsdateien (`git add -A`, dann `git commit -m "Übung 1.8"`) oder verwirf alles mit `git restore --staged --worktree .` und lösch neue Dateien. Sonst bricht der nächste Wechsel mit `npm run lektion` ab.
+
+## Transfer ins eigene Repo
+
+Nimm ein offenes Ticket aus deinem Projekt, bei dem es um das Aussehen geht und das nur aus einem Satz besteht. Schreib es als Auftrag mit Ziel, Beispiel, Grenzen und Prüfung und gib ein Bild als Material mit: einen Entwurf, einen Screenshot oder eine Skizze. Fertig, wenn das Ergebnis eine Entscheidung zeigt, die nur im Bild steht.

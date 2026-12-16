@@ -1,0 +1,200 @@
+diff --git a/backend/src/routes/bookings.ts b/backend/src/routes/bookings.ts
+index 4bafc96..e759877 100644
+--- a/backend/src/routes/bookings.ts
++++ b/backend/src/routes/bookings.ts
+@@ -7,6 +7,7 @@ import {
+   blocksOfWallbox,
+   bookingById,
+   bookingsOfDriver,
++  bookingsOfWallbox,
+   cancelBooking,
+   completeBooking,
+   insertBooking,
+@@ -57,6 +58,7 @@ export function bookingRoutes({ db, clock, payment }: Deps): Hono {
+     const conflict = checkBookable(
+       range,
+       availabilityOf(db, wallbox.id),
++      bookingsOfWallbox(db, wallbox.id),
+       blocksOfWallbox(db, wallbox.id),
+     );
+     if (conflict) return fail(c, conflict);
+diff --git a/backend/src/rules/bookable.ts b/backend/src/rules/bookable.ts
+index e5922eb..06c3108 100644
+--- a/backend/src/rules/bookable.ts
++++ b/backend/src/rules/bookable.ts
+@@ -21,10 +21,12 @@ export function windowsOn(date: string, availability: AvailabilityWindow[]): Tim
+ export function checkBookable(
+   range: TimeRange,
+   availability: AvailabilityWindow[],
++  bookings: (TimeRange & { status: BookingStatus })[],
+   blocks: TimeRange[],
+-): "outside_availability" | "blocked" | null {
++): "outside_availability" | "blocked" | "overlap" | null {
+   const windows = windowsOn(localDate(range.start), availability);
+   if (!windows.some((window) => contains(window, range))) return "outside_availability";
+   if (blocks.some((block) => overlaps(block, range))) return "blocked";
++  if (bookings.some((booking) => isActive(booking.status) && overlaps(booking, range))) return "overlap";
+   return null;
+ }
+diff --git a/backend/test/bookings-create.test.ts b/backend/test/bookings-create.test.ts
+index 2c02f55..ad5bb8c 100644
+--- a/backend/test/bookings-create.test.ts
++++ b/backend/test/bookings-create.test.ts
+@@ -1,10 +1,13 @@
+ import { describe, expect, it } from "vitest";
+ import {
++  EARLY_COMPLETION_NOW,
+   T0,
+   brokenJson,
++  earlyCompletionOfBooking4,
+   expectError,
+   freeWindowBooking,
+   idsOf,
++  outcome,
+   startApp,
+ } from "./helpers.js";
+ 
+@@ -46,6 +49,21 @@ describe("POST /api/bookings", () => {
+     expect(floatTrap.body.pricePreviewCents).toBe(39);
+   });
+ 
++  it("two conflicting bookings at once", async () => {
++    const app = startApp();
++    const [lena, tobias] = await Promise.all([
++      app.post("/api/bookings", tuesdayMorning),
++      app.post("/api/bookings", { ...tuesdayMorning, driverId: 5 }),
++    ]);
++    expect([outcome(lena), outcome(tobias)].sort()).toEqual(["201", "409 overlap"]);
++    expectError(lena.status === 201 ? tobias : lena, 409, "overlap");
++    const tuesday = await app.get("/api/wallboxes/1?date=2027-01-12");
++    expect(tuesday.body.day.busy, "one booking at that time").toEqual([
++      { start: "2027-01-12T07:00:00.000Z", end: "2027-01-12T08:00:00.000Z", kind: "booking" }, // Di 08:00–09:00
++    ]);
++    expect(app.paymentLines().filter((line) => line.includes("authorize"))).toHaveLength(1);
++  });
++
+   it.each([
+     { edge: "broken JSON", body: brokenJson },
+     { edge: "estimatedKwh missing", body: without(tuesdayMorning, "estimatedKwh") },
+@@ -116,6 +134,11 @@ describe("POST /api/bookings", () => {
+       body: { ...tuesdayMorning, start: "2027-01-11T12:00:00.000Z", end: "2027-01-11T14:00:00.000Z" }, // Mo 13:00–15:00
+       code: "blocked",
+     },
++    {
++      edge: "wallbox 1 over bookings 4 and 5",
++      body: { ...tuesdayMorning, start: "2027-01-11T09:00:00.000Z", end: "2027-01-11T10:30:00.000Z" }, // Mo 10:00–11:30
++      code: "overlap",
++    },
+     {
+       edge: "wallbox 4 before its window and over block 2",
+       body: { ...tuesdayMorning, wallboxId: 4, start: "2027-01-13T04:00:00.000Z", end: "2027-01-13T06:00:00.000Z" }, // Mi 05:00–07:00
+@@ -132,4 +155,35 @@ describe("POST /api/bookings", () => {
+     expect(idsOf((await app.get("/api/bookings?driverId=4")).body), "nothing stored").toEqual([1, 4, 7]);
+     expect(app.paymentLines()).toEqual([]);
+   });
++
++  it("only active bookings of the same wallbox conflict", async () => {
++    const app = startApp();
++    expect((await app.post("/api/bookings/6/cancel")).status).toBe(200);
++    const rebooked = await app.post("/api/bookings", {
++      wallboxId: 2,
++      driverId: 5,
++      start: "2027-01-12T16:00:00.000Z", // Di 17:00
++      end: "2027-01-12T18:00:00.000Z", // Di 19:00
++      estimatedKwh: 30,
++    });
++    expect(rebooked.status, "a cancelled booking does not count").toBe(201);
++    app.setNow(EARLY_COMPLETION_NOW); // Mo 09:30
++    const elsewhere = await app.post("/api/bookings", {
++      wallboxId: 4,
++      driverId: 4,
++      start: "2027-01-11T08:45:00.000Z", // Mo 09:45
++      end: "2027-01-11T10:00:00.000Z", // Mo 11:00
++      estimatedKwh: 10,
++    });
++    expect(elsewhere.status, "driver 4 may overlap their own booking 4 at another wallbox").toBe(201);
++    expect((await app.post("/api/bookings/4/complete", earlyCompletionOfBooking4)).status).toBe(200);
++    const overCompleted = await app.post("/api/bookings", {
++      wallboxId: 1,
++      driverId: 5,
++      start: "2027-01-11T09:15:00.000Z", // Mo 10:15
++      end: "2027-01-11T09:45:00.000Z", // Mo 10:45
++      estimatedKwh: 5,
++    });
++    expectError(overCompleted, 409, "overlap");
++  });
+ });
+diff --git a/backend/test/rules/bookable.test.ts b/backend/test/rules/bookable.test.ts
+index fc6f4de..187ae3a 100644
+--- a/backend/test/rules/bookable.test.ts
++++ b/backend/test/rules/bookable.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from "vitest";
+ import { checkBookable } from "../../src/rules/bookable.js";
+-import type { AvailabilityWindow } from "../../src/rules/bookable.js";
++import type { AvailabilityWindow, BookingStatus } from "../../src/rules/bookable.js";
+ import type { TimeRange } from "../../src/rules/windows.js";
+ 
+ const MONDAY_08_TO_18: AvailabilityWindow[] = [{ weekday: 1, start: "08:00", end: "18:00" }];
+@@ -11,6 +11,7 @@ type Row = {
+   edge: string;
+   range: TimeRange;
+   availability?: AvailabilityWindow[];
++  bookings?: (TimeRange & { status: BookingStatus })[];
+   blocks?: TimeRange[];
+   expected: ReturnType<typeof checkBookable>;
+ };
+@@ -85,6 +86,33 @@ const rows: Row[] = [
+     range: { start: "2027-01-15T21:00:00.000Z", end: "2027-01-16T01:00:00.000Z" },
+     expected: "outside_availability",
+   },
++  {
++    edge: "over a booked booking",
++    range: TEN_TO_ELEVEN,
++    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "booked" }],
++    expected: "overlap",
++  },
++  {
++    edge: "over a completed booking",
++    range: TEN_TO_ELEVEN,
++    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "completed" }],
++    expected: "overlap",
++  },
++  {
++    edge: "over only a cancelled booking",
++    range: TEN_TO_ELEVEN,
++    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "cancelled" }],
++    expected: null,
++  },
++  {
++    edge: "touching a booking at either end",
++    range: TEN_TO_ELEVEN,
++    bookings: [
++      { start: "2027-01-11T08:00:00.000Z", end: "2027-01-11T09:00:00.000Z", status: "booked" },
++      { start: "2027-01-11T10:00:00.000Z", end: "2027-01-11T11:00:00.000Z", status: "booked" },
++    ],
++    expected: null,
++  },
+   {
+     edge: "touching a block at either end",
+     range: TEN_TO_ELEVEN,
+@@ -106,10 +134,17 @@ const rows: Row[] = [
+     blocks: [{ start: "2027-01-11T06:30:00.000Z", end: "2027-01-11T07:30:00.000Z" }],
+     expected: "outside_availability",
+   },
++  {
++    edge: "over a block and a booking",
++    range: TEN_TO_ELEVEN,
++    bookings: [{ start: "2027-01-11T09:30:00.000Z", end: "2027-01-11T10:30:00.000Z", status: "booked" }],
++    blocks: [{ start: "2027-01-11T09:15:00.000Z", end: "2027-01-11T09:45:00.000Z" }],
++    expected: "blocked",
++  },
+ ];
+ 
+ describe("Rule 2 — bookable, window Mo 08:00–18:00 unless stated", () => {
+-  it.each(rows)("$edge → $expected", ({ range, availability, blocks, expected }) => {
+-    expect(checkBookable(range, availability ?? MONDAY_08_TO_18, blocks ?? [])).toBe(expected);
++  it.each(rows)("$edge → $expected", ({ range, availability, bookings, blocks, expected }) => {
++    expect(checkBookable(range, availability ?? MONDAY_08_TO_18, bookings ?? [], blocks ?? [])).toBe(expected);
+   });
+ });
