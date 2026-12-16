@@ -85,7 +85,6 @@ function WallboxCard({ wallbox, index }: { wallbox: WallboxListItem; index: numb
     <li className={isNearest ? "wallbox-card nearest" : "wallbox-card"} style={{ "--i": index } as CSSProperties}>
       <WallboxPhoto
         wallboxId={wallbox.id}
-        price={perKwh(wallbox.pricePerKwhCents)}
         distance={`${kilometers(wallbox.distanceKm)} entfernt`}
       />
       <div className="card-body">
@@ -102,6 +101,7 @@ function WallboxCard({ wallbox, index }: { wallbox: WallboxListItem; index: numb
         <div className="card-facts">
           <p className="facts">
             <span>{kilowatts(wallbox.powerKw)}</span>
+            <span>{perKwh(wallbox.pricePerKwhCents)}</span>
             <span>{plugName(wallbox.plug)}</span>
             <span>Standgebühr {perMinute(wallbox.idleFeePerMinuteCents)}</span>
           </p>
