@@ -96,7 +96,7 @@ export function bookingRoutes({ db, clock, payment }: Deps): Hono {
     const refusal = checkCompletion(booking, input, clock.now());
     if (refusal) return fail(c, refusal);
     const wallbox = wallboxById(db, booking.wallboxId)!;
-    const completed = completeBooking(db, booking, completionAmounts(input, wallbox));
+    const completed = completeBooking(db, booking, completionAmounts(booking, input, wallbox));
     payment.complete(completed, wallbox.hostId);
     return c.json(completed);
   });

@@ -262,20 +262,20 @@ Body:
 ```json
 {
   "chargedKwh": 5,
-  "chargingEndedAt": "2027-01-11T09:50:00.000Z",
+  "chargeEndedAt": "2027-01-11T09:50:00.000Z",
   "unpluggedAt": "2027-01-11T10:32:00.000Z"
 }
 ```
 
 - `chargedKwh`: 0 bis 200
-- `chargingEndedAt` liegt nicht vor dem Start der Buchung, `unpluggedAt` nicht vor `chargingEndedAt` und nicht nach jetzt. Beide dürfen nach dem Ende der Buchung liegen.
+- `chargeEndedAt` liegt nicht vor dem Start der Buchung, `unpluggedAt` nicht vor `chargeEndedAt` und nicht nach jetzt. Beide dürfen nach dem Ende der Buchung liegen.
 
 Die Beträge in `completion`:
 
 - `chargingPriceCents` = geladene kWh × Preis je kWh, gerundet
-- `idleMinutes`: Nach dem Ladeende gibt es 15 Minuten Kulanz, danach zählt jede angefangene Minute bis zum Abstecken.
-- `idleFeeCents` = `idleMinutes` × Standgebühr je Minute
-- `totalCents` = `chargingPriceCents` + `idleFeeCents`, das zahlt der Fahrer
+- `standingMinutes`: Nach dem Ladeende gibt es 15 Minuten Kulanz, danach zählt jede angefangene Minute bis zum Abstecken.
+- `standingFeeCents` = `standingMinutes` × Standgebühr je Minute
+- `totalCents` = `chargingPriceCents` + `standingFeeCents`, das zahlt der Fahrer
 - `platformFeeCents` = 15 % von `totalCents`, gerundet
 - `payoutCents` = `totalCents` − `platformFeeCents`, das bekommt der Gastgeber
 
@@ -295,11 +295,11 @@ Antwort `200`, die Buchung mit `status` `completed`:
   "cancellationFeeCents": null,
   "completion": {
     "chargedKwh": 5,
-    "chargingEndedAt": "2027-01-11T09:50:00.000Z",
+    "chargeEndedAt": "2027-01-11T09:50:00.000Z",
     "unpluggedAt": "2027-01-11T10:32:00.000Z",
-    "idleMinutes": 27,
+    "standingMinutes": 27,
     "chargingPriceCents": 195,
-    "idleFeeCents": 135,
+    "standingFeeCents": 135,
     "platformFeeCents": 50,
     "payoutCents": 280,
     "totalCents": 330

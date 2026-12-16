@@ -41,6 +41,6 @@ describe("Rule 5 — completion", () => {
       amounts: { chargingPriceCents: 392 },
     },
   ])("amounts: $edge", ({ input, prices, amounts }) => {
-    expect(completionAmounts(input, prices)).toMatchObject({ ...input, ...amounts });
+    expect(completionAmounts({ start: input.chargingEndedAt }, input, prices)).toMatchObject({ ...input, ...amounts });
   });
 });
